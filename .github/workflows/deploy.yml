@@ -1,0 +1,45 @@
+name: Deploy UAServer managed files
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uaserver-managed-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate deployment secrets
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+        run: |
+          test -n "$SSH_KEY" || { echo "::error::Missing SSH_KEY repository secret"; exit 1; }
+          test -n "$SSH_HOST" || { echo "::error::Missing SSH_HOST repository secret"; exit 1; }
+          test -n "$SSH_USERNAME" || { echo "::error::Missing SSH_USERNAME repository secret"; exit 1; }
+
+      - name: Deploy managed files only
+        uses: easingthemes/ssh-deploy@main
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
+          ARGS: "-rlgoDzvO"
+          SOURCE: "deploy/"
+          REMOTE_HOST: ${{ secrets.SSH_HOST }}
+          REMOTE_USER: ${{ secrets.SSH_USERNAME }}
+          REMOTE_PORT: "22"
+          TARGET: "/home/h75294c/uaserver.pp.ua/"
