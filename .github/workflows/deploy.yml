@@ -1,0 +1,131 @@
+name: HyperHost site control and plugin deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Operation to run"
+        required: true
+        type: choice
+        options:
+          - check
+          - deploy_plugin
+      plugin_slug:
+        description: "Plugin folder slug (required for deploy_plugin; source: components/<slug>/)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hyperhost-deploy-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  site-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+      SSH_KEY: ${{ secrets.SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      SITE_ROOT: ${{ secrets.SITE_ROOT }}
+      OPERATION: ${{ inputs.operation }}
+      PLUGIN_SLUG: ${{ inputs.plugin_slug }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate connection settings and prepare SSH
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SSH_HOST SSH_USERNAME SSH_KEY SSH_KNOWN_HOSTS SITE_ROOT; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing repository secret: $name"
+              exit 1
+            fi
+          done
+          [[ "$SSH_PORT" =~ ^[0-9]+$ ]] || { echo "::error::SSH_PORT must be numeric"; exit 1; }
+          [[ "$SITE_ROOT" =~ ^/[A-Za-z0-9_./-]+$ ]] || { echo "::error::SITE_ROOT must be an absolute path containing only letters, digits, /, _, . or -"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/ssh/id_key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/id_key" "$RUNNER_TEMP/ssh/known_hosts"
+          echo "SSH_KEY_FILE=$RUNNER_TEMP/ssh/id_key" >> "$GITHUB_ENV"
+          echo "SSH_KNOWN_HOSTS_FILE=$RUNNER_TEMP/ssh/known_hosts" >> "$GITHUB_ENV"
+
+      - name: Check site connection
+        if: inputs.operation == 'check'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -i "$SSH_KEY_FILE" -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$SSH_KNOWN_HOSTS_FILE" "$SSH_USERNAME@$SSH_HOST" "SITE_ROOT='$SITE_ROOT' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$SITE_ROOT"
+          echo "Connected to: $SITE_ROOT"
+          echo "PHP:"
+          php -v | head -n 1
+          echo "Disk:"
+          df -h .
+          test -d wp-content/plugins
+          echo "WordPress plugins directory: OK"
+          REMOTE
+
+      - name: Validate plugin package
+        if: inputs.operation == 'deploy_plugin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PLUGIN_SLUG" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || { echo "::error::Invalid plugin_slug"; exit 1; }
+          test -d "components/$PLUGIN_SLUG" || { echo "::error::Missing components/$PLUGIN_SLUG directory in this repository"; exit 1; }
+          test ! -L "components/$PLUGIN_SLUG" || { echo "::error::Plugin source directory must not be a symlink"; exit 1; }
+
+      - name: Back up existing plugin on HyperHost
+        if: inputs.operation == 'deploy_plugin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -i "$SSH_KEY_FILE" -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$SSH_KNOWN_HOSTS_FILE" "$SSH_USERNAME@$SSH_HOST" "SITE_ROOT='$SITE_ROOT' PLUGIN_SLUG='$PLUGIN_SLUG' bash -s" <<'REMOTE'
+          set -euo pipefail
+          ROOT="$SITE_ROOT"
+          SLUG="$PLUGIN_SLUG"
+          TARGET="$ROOT/wp-content/plugins/$SLUG"
+          BACKUP_DIR="$HOME/.site-deploy-backups/$SLUG"
+          mkdir -p "$BACKUP_DIR"
+          if [[ -d "$TARGET" ]]; then
+            BACKUP="$BACKUP_DIR/$SLUG-$(date +%Y%m%d-%H%M%S).tar.gz"
+            tar -czf "$BACKUP" -C "$ROOT/wp-content/plugins" "$SLUG"
+            echo "Backup created: $BACKUP"
+          else
+            echo "Plugin does not yet exist on the site; no previous version to back up."
+          fi
+          mkdir -p "$TARGET"
+          REMOTE
+
+      - name: Upload plugin without deleting other site files
+        if: inputs.operation == 'deploy_plugin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rsync -az --no-owner --no-group \
+            -e "ssh -i $SSH_KEY_FILE -p $SSH_PORT -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$SSH_KNOWN_HOSTS_FILE" \
+            "components/$PLUGIN_SLUG/" \
+            "$SSH_USERNAME@$SSH_HOST:$SITE_ROOT/wp-content/plugins/$PLUGIN_SLUG/"
+
+      - name: Check deployed PHP syntax
+        if: inputs.operation == 'deploy_plugin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -i "$SSH_KEY_FILE" -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$SSH_KNOWN_HOSTS_FILE" "$SSH_USERNAME@$SSH_HOST" "SITE_ROOT='$SITE_ROOT' PLUGIN_SLUG='$PLUGIN_SLUG' bash -s" <<'REMOTE'
+          set -euo pipefail
+          TARGET="$SITE_ROOT/wp-content/plugins/$PLUGIN_SLUG"
+          while IFS= read -r -d '' file; do
+            php -l "$file"
+          done < <(find "$TARGET" -type f -name '*.php' -print0)
+          echo "PHP syntax check completed. A backup of the previous plugin, if present, is stored under ~/.site-deploy-backups/$PLUGIN_SLUG/"
+          REMOTE
