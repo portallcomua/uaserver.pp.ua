@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UAServer Header Polish
  * Description: Safe Astra header styling for sticky navigation, readable menus and mobile navigation.
- * Version: 1.2.2
+ * Version: 1.2.3
  * Author: UAServer
  */
 
@@ -14,11 +14,26 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Remove the Widgets shortcut from the front-end admin bar.
  */
 function uaserver_header_polish_remove_widgets_admin_bar( $wp_admin_bar ) {
-	if ( is_object( $wp_admin_bar ) ) {
-		$wp_admin_bar->remove_node( 'widgets' );
+	if ( ! is_object( $wp_admin_bar ) ) {
+		return;
+	}
+	$wp_admin_bar->remove_node( 'widgets' );
+	$wp_admin_bar->remove_node( 'customize' );
+	$wp_admin_bar->remove_node( 'customize-widgets' );
+	$wp_admin_bar->remove_node( 'new-content' );
+
+	// Also remove toolbar entries by destination, regardless of their translated title or node ID.
+	if ( method_exists( $wp_admin_bar, 'get_nodes' ) ) {
+		foreach ( (array) $wp_admin_bar->get_nodes() as $node ) {
+			$href = isset( $node->href ) ? html_entity_decode( (string) $node->href ) : '';
+			if ( $href && ( false !== strpos( $href, 'widgets.php' ) || false !== strpos( $href, 'customize.php' ) ) ) {
+				$wp_admin_bar->remove_node( $node->id );
+			}
+		}
 	}
 }
 add_action( 'admin_bar_menu', 'uaserver_header_polish_remove_widgets_admin_bar', 999 );
+add_action( 'wp_before_admin_bar_render', 'uaserver_header_polish_remove_widgets_admin_bar', 999 );
 
 /**
  * Add scoped CSS without editing Astra or the active theme.
@@ -73,13 +88,33 @@ body.front-page .site-header .main-header-menu > .menu-item:hover > .menu-link {
 	color: #fff !important;
 }
 body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:hover > .menu-link,
-body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:focus-within > .menu-link {
+body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:focus-within > .menu-link,
+body:not(.home):not(.front-page) .site-header .ast-nav-menu > .menu-item:hover > .menu-link,
+body:not(.home):not(.front-page) .site-header .ast-nav-menu > .menu-item:focus-within > .menu-link {
 	color: #111 !important;
+	background: transparent !important;
+	background-color: transparent !important;
 }
 .site-header a:focus-visible,
 .ast-mobile-popup-drawer a:focus-visible {
 	outline: 2px solid #075fc7;
 	outline-offset: 3px;
+}
+
+/* Force inner-page primary navigation to remain black on transparent background,
+   including Astra hover, focus, current-item and active states. */
+body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item > .menu-link,
+body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item:hover > .menu-link,
+body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item:focus > .menu-link,
+body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item:focus-within > .menu-link,
+body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item.current-menu-item > .menu-link,
+body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item.current-menu-ancestor > .menu-link,
+body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item > .menu-link,
+body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item:hover > .menu-link,
+body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item:focus-within > .menu-link {
+	color: #111 !important;
+	background: transparent !important;
+	background-color: transparent !important;
 }
 
 /* Dropdowns: white surface and dark readable text. */
@@ -174,7 +209,7 @@ body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:foc
 }
 UASERVER_CSS;
 
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.2' );
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.3' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
