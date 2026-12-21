@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: UAServer Header Polish
- * Description: Safe Astra header styling for sticky navigation, readable menus and mobile navigation.
- * Version: 1.2.4
+ * Description: Stable full-width sticky Astra header and admin toolbar cleanup.
+ * Version: 1.2.5
  * Author: UAServer
  */
 
@@ -11,103 +11,98 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Remove the Widgets shortcut from the front-end admin bar.
+ * Remove the Widgets shortcut even when another plugin adds it late.
+ *
+ * @param WP_Admin_Bar|null $admin_bar Admin bar instance.
  */
-function uaserver_header_polish_remove_widgets_admin_bar( $wp_admin_bar ) {
-	if ( ! is_object( $wp_admin_bar ) ) {
+function uaserver_header_polish_remove_widgets_admin_bar( $admin_bar = null ) {
+	if ( ! is_object( $admin_bar ) ) {
+		global $wp_admin_bar;
+		$admin_bar = $wp_admin_bar;
+	}
+	if ( ! is_object( $admin_bar ) || ! method_exists( $admin_bar, 'get_nodes' ) ) {
 		return;
 	}
-	$wp_admin_bar->remove_node( 'widgets' );
-	$wp_admin_bar->remove_node( 'customize' );
-	$wp_admin_bar->remove_node( 'customize-widgets' );
-	$wp_admin_bar->remove_node( 'new-content' );
-	$wp_admin_bar->remove_node( 'edit' );
-	$wp_admin_bar->remove_node( 'site-editor' );
 
-	// Also remove toolbar entries by destination, regardless of their translated title or node ID.
-	if ( method_exists( $wp_admin_bar, 'get_nodes' ) ) {
-		foreach ( (array) $wp_admin_bar->get_nodes() as $node ) {
-			$href = isset( $node->href ) ? html_entity_decode( (string) $node->href ) : '';
-			if ( $href && ( false !== strpos( $href, 'widgets.php' ) || false !== strpos( $href, 'customize.php' ) ) ) {
-				$wp_admin_bar->remove_node( $node->id );
-			}
+	$remove_ids = array(
+		'widgets',
+		'customize-widgets',
+		'customize',
+		'new-content',
+		'site-editor',
+	);
+
+	foreach ( $remove_ids as $node_id ) {
+		$admin_bar->remove_node( $node_id );
+	}
+
+	foreach ( (array) $admin_bar->get_nodes() as $node ) {
+		$href  = isset( $node->href ) ? html_entity_decode( (string) $node->href ) : '';
+		$title = isset( $node->title ) ? wp_strip_all_tags( (string) $node->title ) : '';
+		if (
+			( $href && ( false !== strpos( $href, 'widgets.php' ) || false !== strpos( $href, 'customize.php' ) ) )
+			|| ( $title && false !== stripos( $title, 'додати віджет' ) )
+		) {
+			$admin_bar->remove_node( $node->id );
 		}
 	}
 }
-add_action( 'admin_bar_menu', 'uaserver_header_polish_remove_widgets_admin_bar', 999 );
-add_action( 'wp_before_admin_bar_render', 'uaserver_header_polish_remove_widgets_admin_bar', 999 );
+add_action( 'admin_bar_menu', 'uaserver_header_polish_remove_widgets_admin_bar', PHP_INT_MAX, 1 );
+add_action( 'wp_before_admin_bar_render', 'uaserver_header_polish_remove_widgets_admin_bar', PHP_INT_MAX );
 
 /**
- * Add scoped CSS without editing Astra or the active theme.
+ * Sticky header styles. The fixed header copies the page background so the
+ * complete menu bar remains a single solid/continuous panel while scrolling.
  */
 function uaserver_header_polish_styles() {
 	$css = <<<'UASERVER_CSS'
-/* Keep the header transparent so it blends into the page background. */
-body #masthead,
-body .site-header {
+/* Pin the complete Astra masthead, not only its inner navigation row. */
+html body #masthead,
+html body .site-header {
 	position: fixed !important;
-	top: 0;
-	left: 0;
-	right: 0;
-	width: 100%;
-	z-index: 99999;
+	top: 0 !important;
+	left: 0 !important;
+	right: 0 !important;
+	width: 100% !important;
+	max-width: none !important;
+	z-index: 99999 !important;
+	background: inherit !important;
+	background-color: inherit !important;
+	background-image: inherit !important;
+	box-shadow: none !important;
+}
+
+/* Inner Astra rows must not paint separate strips over the masthead. */
+html body #masthead .ast-main-header-wrap,
+html body #masthead .ast-primary-header-bar,
+html body #masthead .ast-primary-header,
+html body #masthead .ast-builder-grid-row,
+html body .site-header .ast-main-header-wrap,
+html body .site-header .ast-primary-header-bar,
+html body .site-header .ast-primary-header,
+html body .site-header .ast-builder-grid-row {
 	background: transparent !important;
 	background-color: transparent !important;
 	box-shadow: none !important;
 }
-body #masthead .ast-primary-header-bar,
-body #masthead .ast-main-header-wrap,
-body #masthead .ast-primary-header,
-body .site-header .ast-primary-header-bar,
-body .site-header .ast-main-header-wrap,
-body .site-header .ast-primary-header,
-body .site-header .ast-builder-grid-row {
-	background: transparent !important;
-	background-color: transparent !important;
-	box-shadow: none !important;
-}
+
+/* The admin bar is above the pinned masthead. */
 body.admin-bar #masthead,
-body.admin-bar .site-header { top: 32px; }
+body.admin-bar .site-header { top: 32px !important; }
 
-/* Home page: white primary links; inner pages: black primary links. */
-body.home .site-header .main-header-menu > .menu-item > .menu-link,
-body.front-page .site-header .main-header-menu > .menu-item > .menu-link,
-body.home .site-header .ast-nav-menu > .menu-item > .menu-link,
-body.front-page .site-header .ast-nav-menu > .menu-item > .menu-link {
+@media (max-width: 782px) {
+	body.admin-bar #masthead,
+	body.admin-bar .site-header { top: 46px !important; }
+}
+
+/* Home page: white links. Inner pages: dark links, including hover/focus. */
+body.home #masthead .main-header-menu > .menu-item > .menu-link,
+body.front-page #masthead .main-header-menu > .menu-item > .menu-link,
+body.home #masthead .ast-nav-menu > .menu-item > .menu-link,
+body.front-page #masthead .ast-nav-menu > .menu-item > .menu-link {
 	color: #fff !important;
 	font-weight: 600;
 }
-body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item > .menu-link,
-body:not(.home):not(.front-page) .site-header .ast-nav-menu > .menu-item > .menu-link {
-	color: #111 !important;
-	font-weight: 600;
-}
-.site-header .main-header-menu > .menu-item > .menu-link,
-.site-header .ast-nav-menu > .menu-item > .menu-link {
-	padding-left: 14px;
-	padding-right: 14px;
-	transition: color .15s ease, background-color .15s ease;
-}
-body.home .site-header .main-header-menu > .menu-item:hover > .menu-link,
-body.front-page .site-header .main-header-menu > .menu-item:hover > .menu-link {
-	color: #fff !important;
-}
-body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:hover > .menu-link,
-body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:focus-within > .menu-link,
-body:not(.home):not(.front-page) .site-header .ast-nav-menu > .menu-item:hover > .menu-link,
-body:not(.home):not(.front-page) .site-header .ast-nav-menu > .menu-item:focus-within > .menu-link {
-	color: #111 !important;
-	background: transparent !important;
-	background-color: transparent !important;
-}
-.site-header a:focus-visible,
-.ast-mobile-popup-drawer a:focus-visible {
-	outline: 2px solid #075fc7;
-	outline-offset: 3px;
-}
-
-/* Force inner-page primary navigation to remain black on transparent background,
-   including Astra hover, focus, current-item and active states. */
 body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item > .menu-link,
 body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item:hover > .menu-link,
 body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item:focus > .menu-link,
@@ -120,41 +115,53 @@ body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item:focus-with
 	color: #111 !important;
 	background: transparent !important;
 	background-color: transparent !important;
+	font-weight: 600;
+}
+body.home #masthead .main-header-menu > .menu-item:hover > .menu-link,
+body.front-page #masthead .main-header-menu > .menu-item:hover > .menu-link {
+	color: #fff !important;
+}
+#masthead .main-header-menu > .menu-item > .menu-link,
+#masthead .ast-nav-menu > .menu-item > .menu-link {
+	padding-left: 14px;
+	padding-right: 14px;
+	transition: color .15s ease, background-color .15s ease;
 }
 
-/* Dropdowns: white surface and dark readable text. */
-.site-header .main-header-menu .sub-menu,
-.site-header .main-header-menu .children,
-.site-header .ast-nav-menu .sub-menu {
+/* Dropdowns remain a separate white surface with readable dark text. */
+#masthead .main-header-menu .sub-menu,
+#masthead .main-header-menu .children,
+#masthead .ast-nav-menu .sub-menu {
 	background: #fff !important;
 	border: 1px solid rgba(20, 35, 55, .10);
 	border-radius: 8px;
 	box-shadow: 0 12px 28px rgba(20, 35, 55, .14);
 	padding: 6px;
 }
-.site-header .main-header-menu .sub-menu a,
-.site-header .main-header-menu .children a,
-.site-header .ast-nav-menu .sub-menu a {
+#masthead .main-header-menu .sub-menu a,
+#masthead .main-header-menu .children a,
+#masthead .ast-nav-menu .sub-menu a {
 	color: #172b4d !important;
 	background: #fff !important;
 	line-height: 1.45;
 	padding: 10px 14px;
 	border-radius: 5px;
 }
-.site-header .main-header-menu .sub-menu a:hover,
-.site-header .main-header-menu .sub-menu a:focus,
-.site-header .main-header-menu .children a:hover,
-.site-header .ast-nav-menu .sub-menu a:hover {
+#masthead .main-header-menu .sub-menu a:hover,
+#masthead .main-header-menu .sub-menu a:focus,
+#masthead .main-header-menu .children a:hover,
+#masthead .ast-nav-menu .sub-menu a:hover {
 	color: #075fc7 !important;
 	background: #f2f6fb !important;
 }
 
-/* Mobile drawer remains readable and keeps Astra's native menu toggle. */
+/* Mobile drawer stays independent from the desktop masthead background. */
 .ast-mobile-header-wrap,
 .ast-mobile-popup-drawer .ast-mobile-popup-inner,
 .ast-mobile-popup-content,
 .ast-mobile-popup-content .main-header-menu,
-.ast-mobile-popup-content .main-header-menu .sub-menu {
+.ast-mobile-popup-content .main-header-menu .sub-menu,
+.ast-mobile-popup-drawer .ast-mobile-popup-header {
 	background: #fff !important;
 }
 .ast-mobile-header-wrap .menu-toggle,
@@ -178,54 +185,47 @@ body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item:focus-with
 	background: #f2f6fb !important;
 }
 .ast-mobile-popup-drawer .ast-mobile-popup-header {
-	background: #fff !important;
 	border-bottom: 1px solid rgba(20, 35, 55, .10);
 }
 
-/* Hide widget-add/edit controls and header language selectors on the front end. */
-.customize-partial-edit-shortcut,
-.widget .edit-link,
-.widget-add-button,
-.widget-add-control,
-.ast-widget-add-button,
-.widget-area .customize-partial-edit-shortcut,
-#wp-admin-bar-widgets,
-#wp-admin-bar-customize,
+/* Remove widget/customizer shortcuts from the front-end toolbar. */
+#wpadminbar #wp-admin-bar-widgets,
+#wpadminbar #wp-admin-bar-customize-widgets,
+#wpadminbar #wp-admin-bar-customize,
+#wpadminbar li[id*="widget"],
 #wpadminbar a[href*="widgets.php"],
 #wpadminbar a[href*="customize.php"],
 a[href*="widgets.php"].ab-item,
-.site-header .wpml-ls,
-.site-header .trp-language-switcher,
-.site-header .gt_switcher_wrapper,
-.site-header .gtranslate_wrapper {
+.customize-partial-edit-shortcut,
+.widget-add-button,
+.widget-add-control,
+.ast-widget-add-button,
+.widget-area .customize-partial-edit-shortcut {
 	display: none !important;
 }
 
-@media (max-width: 782px) {
-	body.admin-bar #masthead,
-	body.admin-bar .site-header { top: 46px; }
-	.site-header .main-header-menu > .menu-item > .menu-link {
-		padding-left: 12px;
-		padding-right: 12px;
-	}
+.site-header a:focus-visible,
+.ast-mobile-popup-drawer a:focus-visible {
+	outline: 2px solid #075fc7;
+	outline-offset: 3px;
 }
+
 @media (prefers-reduced-motion: reduce) {
-	.site-header * {
-		scroll-behavior: auto !important;
+	#masthead * {
 		transition-duration: .01ms !important;
 	}
 }
 UASERVER_CSS;
 
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.4' );
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.5' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
 add_action( 'wp_enqueue_scripts', 'uaserver_header_polish_styles', 30 );
 
 /**
- * Keep the header pinned without relying on Astra's nested overflow wrappers.
- * Compensate for its measured height so page content is never hidden underneath.
+ * Measure the whole masthead once it has rendered and reserve its space.
+ * The header itself stays fixed as one complete panel while the page scrolls.
  */
 function uaserver_header_polish_pin_header() {
 	if ( is_admin() ) {
@@ -234,30 +234,45 @@ function uaserver_header_polish_pin_header() {
 	?>
 	<script>
 	(function () {
-		function pinUAServerHeader() {
+		function syncUAServerHeader() {
 			var header = document.getElementById('masthead') || document.querySelector('.site-header');
 			if (!header) return;
+
 			var adminBar = document.getElementById('wpadminbar');
-			var adminOffset = adminBar ? adminBar.offsetHeight : 0;
+			var offset = adminBar ? adminBar.getBoundingClientRect().height : 0;
+			var height = header.getBoundingClientRect().height;
+
 			header.style.setProperty('position', 'fixed', 'important');
-			header.style.setProperty('top', adminOffset + 'px', 'important');
+			header.style.setProperty('top', offset + 'px', 'important');
 			header.style.setProperty('left', '0', 'important');
 			header.style.setProperty('right', '0', 'important');
 			header.style.setProperty('width', '100%', 'important');
+			header.style.setProperty('max-width', 'none', 'important');
 			header.style.setProperty('z-index', '99999', 'important');
-			document.body.style.paddingTop = header.offsetHeight + 'px';
+			document.body.style.paddingTop = height + 'px';
+
+			/* Last-resort cleanup for toolbar items injected after PHP menu hooks. */
+			var toolbar = document.getElementById('wpadminbar');
+			if (toolbar) {
+				toolbar.querySelectorAll('a[href*="widgets.php"], a[href*="customize.php"]').forEach(function (link) {
+					var item = link.closest('li');
+					if (item) item.remove();
+				});
+				toolbar.querySelectorAll('li[id*="widget"]').forEach(function (item) {
+					item.remove();
+				});
+			}
 		}
+
 		if (document.readyState === 'loading') {
-			document.addEventListener('DOMContentLoaded', pinUAServerHeader);
+			document.addEventListener('DOMContentLoaded', syncUAServerHeader);
 		} else {
-			pinUAServerHeader();
+			syncUAServerHeader();
 		}
-		window.addEventListener('load', pinUAServerHeader);
-		window.addEventListener('resize', pinUAServerHeader);
+		window.addEventListener('load', syncUAServerHeader);
+		window.addEventListener('resize', syncUAServerHeader);
 	})();
 	</script>
 	<?php
 }
 add_action( 'wp_footer', 'uaserver_header_polish_pin_header', 99 );
-
-
