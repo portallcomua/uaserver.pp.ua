@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UAServer Header Polish
  * Description: Safe Astra header styling for sticky navigation, mobile menu and readable dropdowns.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: UAServer
  */
 
@@ -15,31 +15,54 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function uaserver_header_polish_styles() {
 	$css = '
-		/* Keep the Astra header above page content while scrolling. */
+		/* Sticky header stays visually integrated with the page background. */
 		body #masthead,
 		body .site-header {
 			position: sticky;
 			top: 0;
 			z-index: 9999;
-			background: #fff;
-			box-shadow: 0 2px 14px rgba(20, 35, 55, .08);
+			background: transparent !important;
+			box-shadow: none !important;
+		}
+		body #masthead .ast-primary-header-bar,
+		body #masthead .ast-main-header-wrap,
+		body #masthead .ast-primary-header,
+		body .site-header .ast-primary-header-bar,
+		body .site-header .ast-main-header-wrap,
+		body .site-header .ast-primary-header,
+		body .site-header .ast-builder-grid-row {
+			background: transparent !important;
+			box-shadow: none !important;
 		}
 		body.admin-bar #masthead,
-		body.admin-bar .site-header {
-			top: 32px;
-		}
+		body.admin-bar .site-header { top: 32px; }
 
-		/* Desktop navigation: clear spacing, readable links and visible focus. */
+		/* Main navigation: white on the homepage, black on all inner pages. */
+		body.home .site-header .main-header-menu > .menu-item > .menu-link,
+		body.front-page .site-header .main-header-menu > .menu-item > .menu-link,
+		body.home .site-header .ast-nav-menu > .menu-item > .menu-link,
+		body.front-page .site-header .ast-nav-menu > .menu-item > .menu-link {
+			color: #fff !important;
+			font-weight: 600;
+		}
+		body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item > .menu-link,
+		body:not(.home):not(.front-page) .site-header .ast-nav-menu > .menu-item > .menu-link {
+			color: #111 !important;
+			font-weight: 600;
+		}
 		.site-header .main-header-menu > .menu-item > .menu-link,
 		.site-header .ast-nav-menu > .menu-item > .menu-link {
-			font-weight: 600;
 			padding-left: 14px;
 			padding-right: 14px;
 			transition: color .15s ease, background-color .15s ease;
 		}
-		.site-header .main-header-menu > .menu-item:hover > .menu-link,
-		.site-header .main-header-menu > .menu-item:focus-within > .menu-link {
-			color: #075fc7;
+		body.home .site-header .main-header-menu > .menu-item:hover > .menu-link,
+		body.front-page .site-header .main-header-menu > .menu-item:hover > .menu-link {
+			color: #fff !important;
+		}
+		body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:hover > .menu-link,
+		body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:focus-within > .menu-link {
+			color: #111 !important;
 		}
 		.site-header a:focus-visible,
 		.ast-mobile-popup-drawer a:focus-visible {
@@ -47,11 +70,11 @@ function uaserver_header_polish_styles() {
 			outline-offset: 3px;
 		}
 
-		/* High-contrast desktop dropdowns. */
+		/* Dropdowns remain white with dark readable text on every page. */
 		.site-header .main-header-menu .sub-menu,
 		.site-header .main-header-menu .children,
 		.site-header .ast-nav-menu .sub-menu {
-			background: #fff;
+			background: #fff !important;
 			border: 1px solid rgba(20, 35, 55, .10);
 			border-radius: 8px;
 			box-shadow: 0 12px 28px rgba(20, 35, 55, .14);
@@ -60,8 +83,8 @@ function uaserver_header_polish_styles() {
 		.site-header .main-header-menu .sub-menu a,
 		.site-header .main-header-menu .children a,
 		.site-header .ast-nav-menu .sub-menu a {
-			color: #172b4d;
-			background: #fff;
+			color: #172b4d !important;
+			background: #fff !important;
 			line-height: 1.45;
 			padding: 10px 14px;
 			border-radius: 5px;
@@ -70,17 +93,17 @@ function uaserver_header_polish_styles() {
 		.site-header .main-header-menu .sub-menu a:focus,
 		.site-header .main-header-menu .children a:hover,
 		.site-header .ast-nav-menu .sub-menu a:hover {
-			color: #075fc7;
-			background: #f2f6fb;
+			color: #075fc7 !important;
+			background: #f2f6fb !important;
 		}
 
-		/* Preserve Astra native mobile toggle and drawer; improve contrast and touch targets. */
+		/* Keep the mobile drawer readable and preserve Astra's native toggle. */
 		.ast-mobile-header-wrap,
 		.ast-mobile-popup-drawer .ast-mobile-popup-inner,
 		.ast-mobile-popup-content,
 		.ast-mobile-popup-content .main-header-menu,
 		.ast-mobile-popup-content .main-header-menu .sub-menu {
-			background: #fff;
+			background: #fff !important;
 		}
 		.ast-mobile-header-wrap .menu-toggle,
 		.ast-mobile-header-wrap .ast-mobile-menu-trigger-minimal,
@@ -91,7 +114,7 @@ function uaserver_header_polish_styles() {
 		}
 		.ast-mobile-popup-content a,
 		.ast-mobile-popup-drawer .menu-item > .ast-menu-toggle {
-			color: #172b4d;
+			color: #172b4d !important;
 		}
 		.ast-mobile-popup-content .menu-item > .menu-link {
 			padding: 13px 18px;
@@ -99,17 +122,22 @@ function uaserver_header_polish_styles() {
 		}
 		.ast-mobile-popup-content a:hover,
 		.ast-mobile-popup-content a:focus {
-			color: #075fc7;
-			background: #f2f6fb;
+			color: #075fc7 !important;
+			background: #f2f6fb !important;
 		}
 		.ast-mobile-popup-drawer .ast-mobile-popup-header {
-			background: #fff;
+			background: #fff !important;
 			border-bottom: 1px solid rgba(20, 35, 55, .10);
 		}
 
-		/* Remove editor-only front-end widget shortcuts and header language selectors. */
-		.site-header .customize-partial-edit-shortcut,
-		.site-header .widget .customize-partial-edit-shortcut,
+		/* Remove front-end widget edit/add shortcuts and language selectors. */
+		.customize-partial-edit-shortcut,
+		.widget .edit-link,
+		.widget-add-button,
+		.widget-add-control,
+		.ast-widget-add-button,
+		.widget-area .customize-partial-edit-shortcut,
+		#wp-admin-bar-widgets,
 		.site-header .wpml-ls,
 		.site-header .trp-language-switcher,
 		.site-header .gt_switcher_wrapper,
@@ -119,9 +147,7 @@ function uaserver_header_polish_styles() {
 
 		@media (max-width: 782px) {
 			body.admin-bar #masthead,
-			body.admin-bar .site-header {
-				top: 46px;
-			}
+			body.admin-bar .site-header { top: 46px; }
 			.site-header .main-header-menu > .menu-item > .menu-link {
 				padding-left: 12px;
 				padding-right: 12px;
@@ -133,8 +159,8 @@ function uaserver_header_polish_styles() {
 				transition-duration: .01ms !important;
 			}
 		}
-	';
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.1.0' );
+	';;
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.0' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
