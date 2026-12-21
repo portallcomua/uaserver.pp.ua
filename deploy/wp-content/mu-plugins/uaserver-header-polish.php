@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: UAServer Header Polish
- * Description: Safe Astra header styling for sticky navigation, mobile menu and readable dropdowns.
- * Version: 1.2.0
+ * Description: Safe Astra header styling for sticky navigation, readable menus and mobile navigation.
+ * Version: 1.2.1
  * Author: UAServer
  */
 
@@ -11,156 +11,166 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Remove the Widgets shortcut from the front-end admin bar.
+ */
+function uaserver_header_polish_remove_widgets_admin_bar( $wp_admin_bar ) {
+	if ( is_object( $wp_admin_bar ) ) {
+		$wp_admin_bar->remove_node( 'widgets' );
+	}
+}
+add_action( 'admin_bar_menu', 'uaserver_header_polish_remove_widgets_admin_bar', 999 );
+
+/**
  * Add scoped CSS without editing Astra or the active theme.
  */
 function uaserver_header_polish_styles() {
-	$css = '
-		/* Sticky header stays visually integrated with the page background. */
-		body #masthead,
-		body .site-header {
-			position: sticky;
-			top: 0;
-			z-index: 9999;
-			background: transparent !important;
-			box-shadow: none !important;
-		}
-		body #masthead .ast-primary-header-bar,
-		body #masthead .ast-main-header-wrap,
-		body #masthead .ast-primary-header,
-		body .site-header .ast-primary-header-bar,
-		body .site-header .ast-main-header-wrap,
-		body .site-header .ast-primary-header,
-		body .site-header .ast-builder-grid-row {
-			background: transparent !important;
-			box-shadow: none !important;
-		}
-		body.admin-bar #masthead,
-		body.admin-bar .site-header { top: 32px; }
+	$css = <<<'UASERVER_CSS'
+/* Keep the header transparent so it blends into the page background. */
+body #masthead,
+body .site-header,
+body #masthead .ast-primary-header-bar,
+body #masthead .ast-main-header-wrap,
+body #masthead .ast-primary-header,
+body .site-header .ast-primary-header-bar,
+body .site-header .ast-main-header-wrap,
+body .site-header .ast-primary-header,
+body .site-header .ast-builder-grid-row {
+	position: sticky;
+	top: 0;
+	z-index: 9999;
+	background: transparent !important;
+	background-color: transparent !important;
+	box-shadow: none !important;
+}
+body.admin-bar #masthead,
+body.admin-bar .site-header { top: 32px; }
 
-		/* Main navigation: white on the homepage, black on all inner pages. */
-		body.home .site-header .main-header-menu > .menu-item > .menu-link,
-		body.front-page .site-header .main-header-menu > .menu-item > .menu-link,
-		body.home .site-header .ast-nav-menu > .menu-item > .menu-link,
-		body.front-page .site-header .ast-nav-menu > .menu-item > .menu-link {
-			color: #fff !important;
-			font-weight: 600;
-		}
-		body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item > .menu-link,
-		body:not(.home):not(.front-page) .site-header .ast-nav-menu > .menu-item > .menu-link {
-			color: #111 !important;
-			font-weight: 600;
-		}
-		.site-header .main-header-menu > .menu-item > .menu-link,
-		.site-header .ast-nav-menu > .menu-item > .menu-link {
-			padding-left: 14px;
-			padding-right: 14px;
-			transition: color .15s ease, background-color .15s ease;
-		}
-		body.home .site-header .main-header-menu > .menu-item:hover > .menu-link,
-		body.front-page .site-header .main-header-menu > .menu-item:hover > .menu-link {
-			color: #fff !important;
-		}
-		body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:hover > .menu-link,
-		body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:focus-within > .menu-link {
-			color: #111 !important;
-		}
-		.site-header a:focus-visible,
-		.ast-mobile-popup-drawer a:focus-visible {
-			outline: 2px solid #075fc7;
-			outline-offset: 3px;
-		}
+/* Home page: white primary links; inner pages: black primary links. */
+body.home .site-header .main-header-menu > .menu-item > .menu-link,
+body.front-page .site-header .main-header-menu > .menu-item > .menu-link,
+body.home .site-header .ast-nav-menu > .menu-item > .menu-link,
+body.front-page .site-header .ast-nav-menu > .menu-item > .menu-link {
+	color: #fff !important;
+	font-weight: 600;
+}
+body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item > .menu-link,
+body:not(.home):not(.front-page) .site-header .ast-nav-menu > .menu-item > .menu-link {
+	color: #111 !important;
+	font-weight: 600;
+}
+.site-header .main-header-menu > .menu-item > .menu-link,
+.site-header .ast-nav-menu > .menu-item > .menu-link {
+	padding-left: 14px;
+	padding-right: 14px;
+	transition: color .15s ease, background-color .15s ease;
+}
+body.home .site-header .main-header-menu > .menu-item:hover > .menu-link,
+body.front-page .site-header .main-header-menu > .menu-item:hover > .menu-link {
+	color: #fff !important;
+}
+body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:hover > .menu-link,
+body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:focus-within > .menu-link {
+	color: #111 !important;
+}
+.site-header a:focus-visible,
+.ast-mobile-popup-drawer a:focus-visible {
+	outline: 2px solid #075fc7;
+	outline-offset: 3px;
+}
 
-		/* Dropdowns remain white with dark readable text on every page. */
-		.site-header .main-header-menu .sub-menu,
-		.site-header .main-header-menu .children,
-		.site-header .ast-nav-menu .sub-menu {
-			background: #fff !important;
-			border: 1px solid rgba(20, 35, 55, .10);
-			border-radius: 8px;
-			box-shadow: 0 12px 28px rgba(20, 35, 55, .14);
-			padding: 6px;
-		}
-		.site-header .main-header-menu .sub-menu a,
-		.site-header .main-header-menu .children a,
-		.site-header .ast-nav-menu .sub-menu a {
-			color: #172b4d !important;
-			background: #fff !important;
-			line-height: 1.45;
-			padding: 10px 14px;
-			border-radius: 5px;
-		}
-		.site-header .main-header-menu .sub-menu a:hover,
-		.site-header .main-header-menu .sub-menu a:focus,
-		.site-header .main-header-menu .children a:hover,
-		.site-header .ast-nav-menu .sub-menu a:hover {
-			color: #075fc7 !important;
-			background: #f2f6fb !important;
-		}
+/* Dropdowns: white surface and dark readable text. */
+.site-header .main-header-menu .sub-menu,
+.site-header .main-header-menu .children,
+.site-header .ast-nav-menu .sub-menu {
+	background: #fff !important;
+	border: 1px solid rgba(20, 35, 55, .10);
+	border-radius: 8px;
+	box-shadow: 0 12px 28px rgba(20, 35, 55, .14);
+	padding: 6px;
+}
+.site-header .main-header-menu .sub-menu a,
+.site-header .main-header-menu .children a,
+.site-header .ast-nav-menu .sub-menu a {
+	color: #172b4d !important;
+	background: #fff !important;
+	line-height: 1.45;
+	padding: 10px 14px;
+	border-radius: 5px;
+}
+.site-header .main-header-menu .sub-menu a:hover,
+.site-header .main-header-menu .sub-menu a:focus,
+.site-header .main-header-menu .children a:hover,
+.site-header .ast-nav-menu .sub-menu a:hover {
+	color: #075fc7 !important;
+	background: #f2f6fb !important;
+}
 
-		/* Keep the mobile drawer readable and preserve Astra's native toggle. */
-		.ast-mobile-header-wrap,
-		.ast-mobile-popup-drawer .ast-mobile-popup-inner,
-		.ast-mobile-popup-content,
-		.ast-mobile-popup-content .main-header-menu,
-		.ast-mobile-popup-content .main-header-menu .sub-menu {
-			background: #fff !important;
-		}
-		.ast-mobile-header-wrap .menu-toggle,
-		.ast-mobile-header-wrap .ast-mobile-menu-trigger-minimal,
-		.ast-mobile-header-wrap .ast-button-wrap .menu-toggle {
-			min-width: 44px;
-			min-height: 44px;
-			border-radius: 6px;
-		}
-		.ast-mobile-popup-content a,
-		.ast-mobile-popup-drawer .menu-item > .ast-menu-toggle {
-			color: #172b4d !important;
-		}
-		.ast-mobile-popup-content .menu-item > .menu-link {
-			padding: 13px 18px;
-			line-height: 1.4;
-		}
-		.ast-mobile-popup-content a:hover,
-		.ast-mobile-popup-content a:focus {
-			color: #075fc7 !important;
-			background: #f2f6fb !important;
-		}
-		.ast-mobile-popup-drawer .ast-mobile-popup-header {
-			background: #fff !important;
-			border-bottom: 1px solid rgba(20, 35, 55, .10);
-		}
+/* Mobile drawer remains readable and keeps Astra's native menu toggle. */
+.ast-mobile-header-wrap,
+.ast-mobile-popup-drawer .ast-mobile-popup-inner,
+.ast-mobile-popup-content,
+.ast-mobile-popup-content .main-header-menu,
+.ast-mobile-popup-content .main-header-menu .sub-menu {
+	background: #fff !important;
+}
+.ast-mobile-header-wrap .menu-toggle,
+.ast-mobile-header-wrap .ast-mobile-menu-trigger-minimal,
+.ast-mobile-header-wrap .ast-button-wrap .menu-toggle {
+	min-width: 44px;
+	min-height: 44px;
+	border-radius: 6px;
+}
+.ast-mobile-popup-content a,
+.ast-mobile-popup-drawer .menu-item > .ast-menu-toggle {
+	color: #172b4d !important;
+}
+.ast-mobile-popup-content .menu-item > .menu-link {
+	padding: 13px 18px;
+	line-height: 1.4;
+}
+.ast-mobile-popup-content a:hover,
+.ast-mobile-popup-content a:focus {
+	color: #075fc7 !important;
+	background: #f2f6fb !important;
+}
+.ast-mobile-popup-drawer .ast-mobile-popup-header {
+	background: #fff !important;
+	border-bottom: 1px solid rgba(20, 35, 55, .10);
+}
 
-		/* Remove front-end widget edit/add shortcuts and language selectors. */
-		.customize-partial-edit-shortcut,
-		.widget .edit-link,
-		.widget-add-button,
-		.widget-add-control,
-		.ast-widget-add-button,
-		.widget-area .customize-partial-edit-shortcut,
-		#wp-admin-bar-widgets,
-		.site-header .wpml-ls,
-		.site-header .trp-language-switcher,
-		.site-header .gt_switcher_wrapper,
-		.site-header .gtranslate_wrapper {
-			display: none !important;
-		}
+/* Hide widget-add/edit controls and header language selectors on the front end. */
+.customize-partial-edit-shortcut,
+.widget .edit-link,
+.widget-add-button,
+.widget-add-control,
+.ast-widget-add-button,
+.widget-area .customize-partial-edit-shortcut,
+#wp-admin-bar-widgets,
+#wp-admin-bar-customize,
+.site-header .wpml-ls,
+.site-header .trp-language-switcher,
+.site-header .gt_switcher_wrapper,
+.site-header .gtranslate_wrapper {
+	display: none !important;
+}
 
-		@media (max-width: 782px) {
-			body.admin-bar #masthead,
-			body.admin-bar .site-header { top: 46px; }
-			.site-header .main-header-menu > .menu-item > .menu-link {
-				padding-left: 12px;
-				padding-right: 12px;
-			}
-		}
-		@media (prefers-reduced-motion: reduce) {
-			.site-header * {
-				scroll-behavior: auto !important;
-				transition-duration: .01ms !important;
-			}
-		}
-	';;
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.0' );
+@media (max-width: 782px) {
+	body.admin-bar #masthead,
+	body.admin-bar .site-header { top: 46px; }
+	.site-header .main-header-menu > .menu-item > .menu-link {
+		padding-left: 12px;
+		padding-right: 12px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.site-header * {
+		scroll-behavior: auto !important;
+		transition-duration: .01ms !important;
+	}
+}
+UASERVER_CSS;
+
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.1' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
