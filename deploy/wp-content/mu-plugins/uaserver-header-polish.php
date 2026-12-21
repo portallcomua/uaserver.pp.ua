@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UAServer Header Polish
  * Description: Safe Astra header styling for sticky navigation, readable menus and mobile navigation.
- * Version: 1.2.1
+ * Version: 1.2.2
  * Author: UAServer
  */
 
@@ -27,7 +27,14 @@ function uaserver_header_polish_styles() {
 	$css = <<<'UASERVER_CSS'
 /* Keep the header transparent so it blends into the page background. */
 body #masthead,
-body .site-header,
+body .site-header {
+	position: sticky;
+	top: 0;
+	z-index: 9999;
+	background: transparent !important;
+	background-color: transparent !important;
+	box-shadow: none !important;
+}
 body #masthead .ast-primary-header-bar,
 body #masthead .ast-main-header-wrap,
 body #masthead .ast-primary-header,
@@ -35,9 +42,6 @@ body .site-header .ast-primary-header-bar,
 body .site-header .ast-main-header-wrap,
 body .site-header .ast-primary-header,
 body .site-header .ast-builder-grid-row {
-	position: sticky;
-	top: 0;
-	z-index: 9999;
 	background: transparent !important;
 	background-color: transparent !important;
 	box-shadow: none !important;
@@ -170,7 +174,7 @@ body:not(.home):not(.front-page) .site-header .main-header-menu > .menu-item:foc
 }
 UASERVER_CSS;
 
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.1' );
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.2' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
