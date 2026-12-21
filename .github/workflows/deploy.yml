@@ -26,20 +26,37 @@ jobs:
         shell: bash
         env:
           SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KEY_PASSPHRASE: ${{ secrets.SSH_KEY_PASSPHRASE }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
         run: |
           test -n "$SSH_KEY" || { echo "::error::Missing SSH_KEY repository secret"; exit 1; }
+          test -n "$SSH_KEY_PASSPHRASE" || { echo "::error::Missing SSH_KEY_PASSPHRASE repository secret"; exit 1; }
           test -n "$SSH_HOST" || { echo "::error::Missing SSH_HOST repository secret"; exit 1; }
           test -n "$SSH_USERNAME" || { echo "::error::Missing SSH_USERNAME repository secret"; exit 1; }
 
-      - name: Deploy managed files only
-        uses: easingthemes/ssh-deploy@main
+      - name: Prepare encrypted SSH key
+        shell: bash
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
-          ARGS: "-rlgoDzvO"
-          SOURCE: "deploy/"
-          REMOTE_HOST: ${{ secrets.SSH_HOST }}
-          REMOTE_USER: ${{ secrets.SSH_USERNAME }}
-          REMOTE_PORT: "22"
-          TARGET: "/home/h75294c/uaserver.pp.ua/"
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KEY_PASSPHRASE: ${{ secrets.SSH_KEY_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          KEY_FILE="$HOME/.ssh/uaserver_deploy_key"
+          printf '%s\n' "$SSH_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          ssh-keygen -p -P "$SSH_KEY_PASSPHRASE" -N "" -f "$KEY_FILE"
+
+      - name: Deploy managed files only
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+        run: |
+          set -euo pipefail
+          KEY_FILE="$HOME/.ssh/uaserver_deploy_key"
+          rsync -rlgoDzvO \
+            -e "ssh -i $KEY_FILE -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -p 22" \
+            deploy/ \
+            "$SSH_USERNAME@$SSH_HOST:/home/h75294c/uaserver.pp.ua/"
