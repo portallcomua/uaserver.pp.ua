@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UAServer Header Polish
  * Description: Safe Astra header styling for sticky navigation, readable menus and mobile navigation.
- * Version: 1.2.3
+ * Version: 1.2.4
  * Author: UAServer
  */
 
@@ -21,6 +21,8 @@ function uaserver_header_polish_remove_widgets_admin_bar( $wp_admin_bar ) {
 	$wp_admin_bar->remove_node( 'customize' );
 	$wp_admin_bar->remove_node( 'customize-widgets' );
 	$wp_admin_bar->remove_node( 'new-content' );
+	$wp_admin_bar->remove_node( 'edit' );
+	$wp_admin_bar->remove_node( 'site-editor' );
 
 	// Also remove toolbar entries by destination, regardless of their translated title or node ID.
 	if ( method_exists( $wp_admin_bar, 'get_nodes' ) ) {
@@ -43,9 +45,12 @@ function uaserver_header_polish_styles() {
 /* Keep the header transparent so it blends into the page background. */
 body #masthead,
 body .site-header {
-	position: sticky;
+	position: fixed !important;
 	top: 0;
-	z-index: 9999;
+	left: 0;
+	right: 0;
+	width: 100%;
+	z-index: 99999;
 	background: transparent !important;
 	background-color: transparent !important;
 	box-shadow: none !important;
@@ -186,6 +191,9 @@ body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item:focus-with
 .widget-area .customize-partial-edit-shortcut,
 #wp-admin-bar-widgets,
 #wp-admin-bar-customize,
+#wpadminbar a[href*="widgets.php"],
+#wpadminbar a[href*="customize.php"],
+a[href*="widgets.php"].ab-item,
 .site-header .wpml-ls,
 .site-header .trp-language-switcher,
 .site-header .gt_switcher_wrapper,
@@ -209,8 +217,47 @@ body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item:focus-with
 }
 UASERVER_CSS;
 
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.3' );
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.4' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
 add_action( 'wp_enqueue_scripts', 'uaserver_header_polish_styles', 30 );
+
+/**
+ * Keep the header pinned without relying on Astra's nested overflow wrappers.
+ * Compensate for its measured height so page content is never hidden underneath.
+ */
+function uaserver_header_polish_pin_header() {
+	if ( is_admin() ) {
+		return;
+	}
+	?>
+	<script>
+	(function () {
+		function pinUAServerHeader() {
+			var header = document.getElementById('masthead') || document.querySelector('.site-header');
+			if (!header) return;
+			var adminBar = document.getElementById('wpadminbar');
+			var adminOffset = adminBar ? adminBar.offsetHeight : 0;
+			header.style.setProperty('position', 'fixed', 'important');
+			header.style.setProperty('top', adminOffset + 'px', 'important');
+			header.style.setProperty('left', '0', 'important');
+			header.style.setProperty('right', '0', 'important');
+			header.style.setProperty('width', '100%', 'important');
+			header.style.setProperty('z-index', '99999', 'important');
+			document.body.style.paddingTop = header.offsetHeight + 'px';
+		}
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', pinUAServerHeader);
+		} else {
+			pinUAServerHeader();
+		}
+		window.addEventListener('load', pinUAServerHeader);
+		window.addEventListener('resize', pinUAServerHeader);
+	})();
+	</script>
+	<?php
+}
+add_action( 'wp_footer', 'uaserver_header_polish_pin_header', 99 );
+
+
