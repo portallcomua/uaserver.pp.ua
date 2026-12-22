@@ -2,7 +2,7 @@
 /**
  * Plugin Name: UAServer Header Polish
  * Description: Stable full-width sticky Astra header and admin toolbar cleanup.
- * Version: 1.2.5
+ * Version: 1.2.6
  * Author: UAServer
  */
 
@@ -52,7 +52,7 @@ add_action( 'wp_before_admin_bar_render', 'uaserver_header_polish_remove_widgets
 
 /**
  * Sticky header styles. The fixed header copies the page background so the
- * complete menu bar remains a single solid/continuous panel while scrolling.
+ * complete menu bar remains a single opaque white panel while scrolling.
  */
 function uaserver_header_polish_styles() {
 	$css = <<<'UASERVER_CSS'
@@ -66,10 +66,10 @@ html body .site-header {
 	width: 100% !important;
 	max-width: none !important;
 	z-index: 99999 !important;
-	background: inherit !important;
-	background-color: inherit !important;
-	background-image: inherit !important;
-	box-shadow: none !important;
+	background: #fff !important;
+	background-color: #fff !important;
+	background-image: none !important;
+	box-shadow: 0 4px 18px rgba(20, 35, 55, .12) !important;
 }
 
 /* Inner Astra rows must not paint separate strips over the masthead. */
@@ -81,8 +81,9 @@ html body .site-header .ast-main-header-wrap,
 html body .site-header .ast-primary-header-bar,
 html body .site-header .ast-primary-header,
 html body .site-header .ast-builder-grid-row {
-	background: transparent !important;
-	background-color: transparent !important;
+	background: #fff !important;
+	background-color: #fff !important;
+	background-image: none !important;
 	box-shadow: none !important;
 }
 
@@ -95,37 +96,31 @@ body.admin-bar .site-header { top: 32px !important; }
 	body.admin-bar .site-header { top: 46px !important; }
 }
 
-/* Home page: white links. Inner pages: dark links, including hover/focus. */
-body.home #masthead .main-header-menu > .menu-item > .menu-link,
-body.front-page #masthead .main-header-menu > .menu-item > .menu-link,
-body.home #masthead .ast-nav-menu > .menu-item > .menu-link,
-body.front-page #masthead .ast-nav-menu > .menu-item > .menu-link {
-	color: #fff !important;
-	font-weight: 600;
-}
-body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item > .menu-link,
-body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item:hover > .menu-link,
-body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item:focus > .menu-link,
-body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item:focus-within > .menu-link,
-body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item.current-menu-item > .menu-link,
-body:not(.home):not(.front-page) #masthead .main-header-menu > .menu-item.current-menu-ancestor > .menu-link,
-body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item > .menu-link,
-body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item:hover > .menu-link,
-body:not(.home):not(.front-page) #masthead .ast-nav-menu > .menu-item:focus-within > .menu-link {
-	color: #111 !important;
+/* One consistent dark navigation palette on every page. */
+#masthead .main-header-menu > .menu-item > .menu-link,
+#masthead .main-header-menu > .menu-item:hover > .menu-link,
+#masthead .main-header-menu > .menu-item:focus > .menu-link,
+#masthead .main-header-menu > .menu-item:focus-within > .menu-link,
+#masthead .main-header-menu > .menu-item.current-menu-item > .menu-link,
+#masthead .main-header-menu > .menu-item.current-menu-ancestor > .menu-link,
+#masthead .ast-nav-menu > .menu-item > .menu-link,
+#masthead .ast-nav-menu > .menu-item:hover > .menu-link,
+#masthead .ast-nav-menu > .menu-item:focus-within > .menu-link {
+	color: #172b4d !important;
 	background: transparent !important;
 	background-color: transparent !important;
 	font-weight: 600;
-}
-body.home #masthead .main-header-menu > .menu-item:hover > .menu-link,
-body.front-page #masthead .main-header-menu > .menu-item:hover > .menu-link {
-	color: #fff !important;
 }
 #masthead .main-header-menu > .menu-item > .menu-link,
 #masthead .ast-nav-menu > .menu-item > .menu-link {
 	padding-left: 14px;
 	padding-right: 14px;
 	transition: color .15s ease, background-color .15s ease;
+}
+#masthead .main-header-menu > .menu-item:hover > .menu-link,
+#masthead .main-header-menu > .menu-item:focus-within > .menu-link,
+#masthead .ast-nav-menu > .menu-item:hover > .menu-link {
+	color: #075fc7 !important;
 }
 
 /* Dropdowns remain a separate white surface with readable dark text. */
@@ -217,7 +212,7 @@ a[href*="widgets.php"].ab-item,
 }
 UASERVER_CSS;
 
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.5' );
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.6' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
@@ -249,6 +244,12 @@ function uaserver_header_polish_pin_header() {
 			header.style.setProperty('width', '100%', 'important');
 			header.style.setProperty('max-width', 'none', 'important');
 			header.style.setProperty('z-index', '99999', 'important');
+			header.style.setProperty('background-color', '#fff', 'important');
+			header.style.setProperty('background-image', 'none', 'important');
+			header.querySelectorAll('.ast-main-header-wrap, .ast-primary-header-bar, .ast-primary-header, .ast-builder-grid-row').forEach(function (row) {
+				row.style.setProperty('background-color', '#fff', 'important');
+				row.style.setProperty('background-image', 'none', 'important');
+			});
 			document.body.style.paddingTop = height + 'px';
 
 			/* Last-resort cleanup for toolbar items injected after PHP menu hooks. */
