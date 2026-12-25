@@ -310,7 +310,7 @@ a[href*="widgets.php"].ab-item,
 }
 UASERVER_CSS;
 
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.6' );
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.3.0' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
