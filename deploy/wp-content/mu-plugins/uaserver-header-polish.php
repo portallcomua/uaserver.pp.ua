@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: UAServer Header Polish
- * Description: Stable full-width sticky Astra header and admin toolbar cleanup.
- * Version: 1.2.6
+ * Description: Desktop sticky Astra header, floating mobile menu trigger and project post metadata cleanup.
+ * Version: 1.3.0
  * Author: UAServer
  */
 
@@ -150,6 +150,104 @@ body.admin-bar .site-header { top: 32px !important; }
 	background: #f2f6fb !important;
 }
 
+/* Mobile: remove the full-width header strip and expose only a floating menu control. */
+@media (max-width: 921px) {
+	html body #masthead,
+	html body .site-header {
+		position: absolute !important;
+		top: 0 !important;
+		left: 0 !important;
+		right: 0 !important;
+		width: 100% !important;
+		height: 0 !important;
+		min-height: 0 !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		background: transparent !important;
+		background-color: transparent !important;
+		box-shadow: none !important;
+		border: 0 !important;
+		overflow: visible !important;
+		pointer-events: none !important;
+	}
+	#masthead .ast-main-header-wrap,
+	#masthead .ast-primary-header-bar,
+	#masthead .ast-primary-header,
+	#masthead .ast-builder-grid-row,
+	.site-header .ast-main-header-wrap,
+	.site-header .ast-primary-header-bar,
+	.site-header .ast-primary-header,
+	.site-header .ast-builder-grid-row {
+		height: 0 !important;
+		min-height: 0 !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		overflow: visible !important;
+	}
+	#masthead .site-branding,
+	#masthead .ast-builder-menu,
+	#masthead .ast-header-html,
+	#masthead .ast-header-social-wrap,
+	#masthead .ast-header-account,
+	#masthead .ast-header-search,
+	#masthead .ast-header-woo-cart {
+		display: none !important;
+	}
+	#masthead .ast-mobile-menu-trigger-minimal,
+	#masthead .menu-toggle.main-header-menu-toggle {
+		position: fixed !important;
+		top: auto !important;
+		left: auto !important;
+		right: max(18px, env(safe-area-inset-right)) !important;
+		bottom: max(18px, env(safe-area-inset-bottom)) !important;
+		z-index: 100001 !important;
+		display: flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		width: 58px !important;
+		min-width: 58px !important;
+		height: 58px !important;
+		min-height: 58px !important;
+		padding: 0 !important;
+		border: 0 !important;
+		border-radius: 50% !important;
+		background: #17365f !important;
+		color: #fff !important;
+		box-shadow: 0 5px 22px rgba(10, 28, 52, .32) !important;
+		pointer-events: auto !important;
+	}
+	#masthead .ast-mobile-menu-trigger-minimal svg,
+	#masthead .menu-toggle.main-header-menu-toggle svg,
+	#masthead .ast-mobile-menu-trigger-minimal .mobile-menu-toggle-icon,
+	#masthead .menu-toggle.main-header-menu-toggle .mobile-menu-toggle-icon {
+		fill: #fff !important;
+		color: #fff !important;
+	}
+	#masthead .ast-mobile-menu-trigger-minimal .mobile-menu-wrap,
+	#masthead .menu-toggle.main-header-menu-toggle .mobile-menu-wrap {
+		display: none !important;
+	}
+	.ast-mobile-popup-drawer,
+	.ast-mobile-popup-drawer .ast-mobile-popup-inner {
+		z-index: 100002 !important;
+	}
+}
+
+/* Hide Astra breadcrumbs and author byline only on UAPM-generated project posts. */
+.uaserver-project-post .ast-breadcrumbs-wrapper,
+.uaserver-project-post .ast-breadcrumbs,
+.uaserver-project-post .ast-breadcrumbs-content,
+.uaserver-project-post .breadcrumb,
+.uaserver-project-post .entry-meta .byline,
+.uaserver-project-post .entry-meta .posted-by,
+.uaserver-project-post .entry-meta .author,
+.uaserver-project-post .ast-author-avatar,
+.uaserver-project-post .ast-post-meta-container .byline {
+	display: none !important;
+}
+
 /* Mobile drawer stays independent from the desktop masthead background. */
 .ast-mobile-header-wrap,
 .ast-mobile-popup-drawer .ast-mobile-popup-inner,
@@ -212,7 +310,7 @@ a[href*="widgets.php"].ab-item,
 }
 UASERVER_CSS;
 
-	wp_register_style( 'uaserver-header-polish', false, array(), '1.2.6' );
+	wp_register_style( 'uaserver-header-polish', false, array(), '1.3.0' );
 	wp_enqueue_style( 'uaserver-header-polish' );
 	wp_add_inline_style( 'uaserver-header-polish', $css );
 }
@@ -236,21 +334,44 @@ function uaserver_header_polish_pin_header() {
 			var adminBar = document.getElementById('wpadminbar');
 			var offset = adminBar ? adminBar.getBoundingClientRect().height : 0;
 			var height = header.getBoundingClientRect().height;
+			var mobile = window.matchMedia && window.matchMedia('(max-width: 921px)').matches;
 
-			header.style.setProperty('position', 'fixed', 'important');
-			header.style.setProperty('top', offset + 'px', 'important');
-			header.style.setProperty('left', '0', 'important');
-			header.style.setProperty('right', '0', 'important');
-			header.style.setProperty('width', '100%', 'important');
-			header.style.setProperty('max-width', 'none', 'important');
-			header.style.setProperty('z-index', '99999', 'important');
-			header.style.setProperty('background-color', '#fff', 'important');
-			header.style.setProperty('background-image', 'none', 'important');
-			header.querySelectorAll('.ast-main-header-wrap, .ast-primary-header-bar, .ast-primary-header, .ast-builder-grid-row').forEach(function (row) {
-				row.style.setProperty('background-color', '#fff', 'important');
-				row.style.setProperty('background-image', 'none', 'important');
-			});
-			document.body.style.paddingTop = height + 'px';
+			if (mobile) {
+				header.style.setProperty('position', 'absolute', 'important');
+				header.style.setProperty('top', '0', 'important');
+				header.style.setProperty('left', '0', 'important');
+				header.style.setProperty('right', '0', 'important');
+				header.style.setProperty('width', '100%', 'important');
+				header.style.setProperty('height', '0', 'important');
+				header.style.setProperty('min-height', '0', 'important');
+				header.style.setProperty('padding', '0', 'important');
+				header.style.setProperty('margin', '0', 'important');
+				header.style.setProperty('background', 'transparent', 'important');
+				header.style.setProperty('box-shadow', 'none', 'important');
+				header.querySelectorAll('.ast-main-header-wrap, .ast-primary-header-bar, .ast-primary-header, .ast-builder-grid-row').forEach(function (row) {
+					row.style.setProperty('height', '0', 'important');
+					row.style.setProperty('min-height', '0', 'important');
+					row.style.setProperty('padding', '0', 'important');
+					row.style.setProperty('margin', '0', 'important');
+					row.style.setProperty('background', 'transparent', 'important');
+				});
+				document.body.style.paddingTop = '0';
+			} else {
+				header.style.setProperty('position', 'fixed', 'important');
+				header.style.setProperty('top', offset + 'px', 'important');
+				header.style.setProperty('left', '0', 'important');
+				header.style.setProperty('right', '0', 'important');
+				header.style.setProperty('width', '100%', 'important');
+				header.style.setProperty('max-width', 'none', 'important');
+				header.style.setProperty('z-index', '99999', 'important');
+				header.style.setProperty('background-color', '#fff', 'important');
+				header.style.setProperty('background-image', 'none', 'important');
+				header.querySelectorAll('.ast-main-header-wrap, .ast-primary-header-bar, .ast-primary-header, .ast-builder-grid-row').forEach(function (row) {
+					row.style.setProperty('background-color', '#fff', 'important');
+					row.style.setProperty('background-image', 'none', 'important');
+				});
+				document.body.style.paddingTop = height + 'px';
+			}
 
 			/* Last-resort cleanup for toolbar items injected after PHP menu hooks. */
 			var toolbar = document.getElementById('wpadminbar');
@@ -277,3 +398,18 @@ function uaserver_header_polish_pin_header() {
 	<?php
 }
 add_action( 'wp_footer', 'uaserver_header_polish_pin_header', 99 );
+
+
+/**
+ * Mark generated project posts so breadcrumb and author cleanup stays scoped.
+ */
+function uaserver_header_polish_project_body_class( $classes ) {
+	if ( is_singular( 'post' ) ) {
+		$post_id = get_queried_object_id();
+		if ( $post_id && get_post_meta( $post_id, '_uapm_project_id', true ) ) {
+			$classes[] = 'uaserver-project-post';
+		}
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'uaserver_header_polish_project_body_class', 20 );
